@@ -1,18 +1,26 @@
-import requests
+import os
 import re
 import json
 from collections import Counter
+from datetime import datetime, timezone, timedelta
+
+import requests
+
 FILE_ID = '1DpKK-YplfAcW9dWkeElaJQY_xWasnCfq'
 DOWNLOAD_URL = 'https://drive.usercontent.google.com/download?id=' + FILE_ID + '&export=download&confirm=t'
 
-print('Downloading Excel...')
-r = requests.get(DOWNLOAD_URL, allow_redirects=True)
-r.raise_for_status()
-content = r.content
+# Para pruebas locales: LOCAL_XLSX=ruta/al/archivo.xlsx python update_data.py
+local_file = os.environ.get('LOCAL_XLSX')
+if local_file:
+    print(f'Usando archivo local {local_file}')
+    with open(local_file, 'rb') as f:
+        content = f.read()
+else:
+    print('Downloading Excel...')
+    r = requests.get(DOWNLOAD_URL, allow_redirects=True)
+    r.raise_for_status()
+    content = r.content
 print(f'Downloaded {len(content)} bytes')
-
-with open('pasantias_raw', 'wb') as f:
-    f.write(content)
 
 
 def parse_spreadsheetml(data: bytes):
@@ -26,12 +34,10 @@ def parse_spreadsheetml(data: bytes):
     sheets = root.findall(f'.//{{{ns}}}Worksheet')
     if not sheets:
         raise ValueError('No se encontró Worksheet en el XML')
-    rows_xml = sheets[0].findall(f'.//{{{ns}}}Row')
     out = []
-    for row in rows_xml:
-        cells = row.findall(f'{{{ns}}}Cell')
+    for row in sheets[0].findall(f'.//{{{ns}}}Row'):
         vals = []
-        for c in cells:
+        for c in row.findall(f'{{{ns}}}Cell'):
             d = c.find(f'{{{ns}}}Data')
             vals.append(d.text if d is not None and d.text else '')
         out.append(vals)
@@ -43,9 +49,7 @@ def parse_xlsx(path: str):
     from openpyxl import load_workbook
     wb = load_workbook(path, read_only=True, data_only=True)
     ws = wb.worksheets[0]
-    out = []
-    for row in ws.iter_rows(values_only=True):
-        out.append(['' if v is None else str(v) for v in row])
+    out = [['' if v is None else str(v) for v in row] for row in ws.iter_rows(values_only=True)]
     wb.close()
     return out
 
@@ -87,83 +91,65 @@ elif content.lstrip()[:1] == b'<' and b'<html' not in content[:500].lower():
 else:
     print('ERROR: formato no reconocido. Primeros 500 bytes:')
     print(content[:500])
-    raise SystemExit(
-        'La descarga no es un Excel valido. Probablemente Drive devolvio '
-        'una pagina HTML (permisos del archivo, o pagina de confirmacion).'
-    )
+    raise SystemExit('La descarga no es un Excel valido (permisos del archivo o pagina de confirmacion de Drive).')
 
 if not all_rows:
     raise SystemExit('El archivo no contiene filas.')
 
-header = all_rows[0]
+header = [h.strip() for h in all_rows[0]]
 records = [dict(zip(header, vals)) for vals in all_rows[1:]]
 print(f'Parsed {len(records)} records')
 
-# Build ANIOS_DATA
-anios_raw = {}
-for rec in records:
-    f = rec.get('Fecha de inicio', '')
-    if not f or len(f) < 4 or not f[:4].isdigit():
-        continue
-    anio = f[:4]
-    if anio not in anios_raw:
-        anios_raw[anio] = {'total': 0, 'activa': 0, 'finalizada': 0, 'montos': []}
-    anios_raw[anio]['total'] += 1
-    estado = rec.get('estado', '')
-    if estado == 'activa':
-        anios_raw[anio]['activa'] += 1
-    elif estado == 'finalizada':
-        anios_raw[anio]['finalizada'] += 1
+
+def to_num(v):
     try:
-        m = float(rec.get('Monto estimulo', '0') or 0)
-        if m > 0:
-            anios_raw[anio]['montos'].append(m)
+        return float(str(v).replace(',', '.')) if str(v).strip() else 0.0
     except Exception:
-        pass
+        return 0.0
 
-AD = {}
-for anio in sorted(anios_raw.keys()):
-    d = anios_raw[anio]
-    avg = int(sum(d['montos']) / len(d['montos'])) if d['montos'] else 0
-    AD[anio] = {'total': d['total'], 'activa': d['activa'], 'finalizada': d['finalizada'], 'montoAvg': avg}
 
-# Build EMPRESAS
-empresas = Counter(rec.get('Razon social', '').strip() for rec in records if rec.get('Razon social', '').strip())
-top15 = empresas.most_common(15)
-otras_total = sum(v for k, v in empresas.items() if k not in dict(top15))
-EA = [{'name': k, 'total': v} for k, v in top15]
-EA.append({'name': 'Otras empresas', 'total': otras_total})
-
-# Build DBY (duration by year)
-dur_labels = [1, 2, 3, 4, 5, 6, 9, 12]
-DBY = {}
+# --- Registros compactos para que el dashboard filtre en el navegador ---
+# Cada fila: [anio, indice_empresa, estado, duracion_meses, monto]
+#   estado: 1 = activa, 2 = finalizada, 0 = otro
+rows = []
+skipped = 0
 for rec in records:
-    f = rec.get('Fecha de inicio', '')
-    if not f or len(f) < 4 or not f[:4].isdigit():
-        continue
+    f = str(rec.get('Fecha de inicio', '')).strip()
     anio = f[:4]
-    try:
-        dur = int(float(rec.get('Duracion en meses', '0') or 0))
-    except Exception:
-        dur = 0
-    if anio not in DBY:
-        DBY[anio] = [0] * 8
-    if dur in dur_labels:
-        DBY[anio][dur_labels.index(dur)] += 1
+    if not (len(anio) == 4 and anio.isdigit()) or int(anio) < 2000:
+        skipped += 1  # fecha vacía o inválida (p. ej. "0000")
+        continue
+    emp = str(rec.get('Razon social', '')).strip()
+    estado = str(rec.get('estado', '')).strip().lower()
+    est = 1 if estado == 'activa' else 2 if estado == 'finalizada' else 0
+    dur = int(to_num(rec.get('Duracion en meses', 0)))
+    monto = int(round(to_num(rec.get('Monto estimulo', 0))))
+    rows.append((int(anio), emp, est, dur, max(monto, 0)))
 
-# Serialize
-ad_str = json.dumps(AD, ensure_ascii=False, separators=(',', ':'))
-ea_str = json.dumps(EA, ensure_ascii=False, separators=(',', ':'))
-dby_parts = [f'"{k}":{json.dumps(v, separators=(",", ":"))}' for k, v in sorted(DBY.items())]
-dby_str = '{' + ','.join(dby_parts) + '}'
-new_block = f'const AD={ad_str};\nconst EA={ea_str};\nconst DBY={dby_str};'
+print(f'Registros con año válido: {len(rows)} (descartados por fecha inválida: {skipped})')
+if not rows:
+    raise SystemExit('Ningún registro tiene una "Fecha de inicio" válida; revisar nombres de columnas.')
+
+# Empresas ordenadas por cantidad total (las más frecuentes, índice más bajo)
+counts = Counter(e for _, e, _, _, _ in rows if e)
+EMP = [name for name, _ in counts.most_common()]
+idx = {name: i for i, name in enumerate(EMP)}
+R = [[a, idx.get(e, -1), est, dur, monto] for a, e, est, dur, monto in rows]
+
+now_ar = datetime.now(timezone(timedelta(hours=-3)))
+data_block = (
+    '/*DATA_START*/\n'
+    f'const EMP={json.dumps(EMP, ensure_ascii=False, separators=(",", ":"))};\n'
+    f'const R={json.dumps(R, separators=(",", ":"))};\n'
+    f'const UPDATED={json.dumps(now_ar.strftime("%d/%m/%Y"))};\n'
+    '/*DATA_END*/'
+)
 
 with open('index.html', 'r', encoding='utf-8') as f:
     html = f.read()
-pattern = r'const\s+AD\s*=\s*\{[\s\S]*?\}\s*;\s*const\s+EA\s*=\s*\[[\s\S]*?\]\s*;\s*const\s+DBY\s*=\s*\{[\s\S]*?\}\s*;'
-html, n_subs = re.subn(pattern, new_block, html)
+html, n_subs = re.subn(r'/\*DATA_START\*/[\s\S]*?/\*DATA_END\*/', lambda m: data_block, html)
 if n_subs == 0:
-    raise SystemExit('No se encontro el bloque const AD/EA/DBY en index.html — no se modifico nada.')
+    raise SystemExit('No se encontraron las marcas /*DATA_START*/ ... /*DATA_END*/ en index.html — no se modifico nada.')
 with open('index.html', 'w', encoding='utf-8') as f:
     f.write(html)
-print('index.html updated successfully!')
+print(f'index.html updated successfully! ({len(R)} registros, {len(EMP)} empresas)')

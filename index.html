@@ -15,7 +15,7 @@ header p{font-size:.9rem;opacity:.65}
 .filters{background:white;border-radius:12px;padding:20px 24px;box-shadow:0 1px 4px rgba(0,0,0,.08);margin-bottom:24px;display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end}
 .filter-group{display:flex;flex-direction:column;gap:6px}
 .filter-group label{font-size:.75rem;text-transform:uppercase;letter-spacing:.07em;color:#888;font-weight:600}
-.filter-group select{padding:8px 32px 8px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.88rem;color:#1a1a2e;background:#f8fafc;appearance:none;cursor:pointer;min-width:180px}
+.filter-group select{padding:8px 32px 8px 12px;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.88rem;color:#1a1a2e;background:#f8fafc;appearance:none;cursor:pointer;min-width:180px;max-width:360px}
 .filter-group select:focus{outline:none;border-color:#6366f1}
 .btn-reset{padding:8px 18px;background:#f1f5f9;border:1.5px solid #e2e8f0;border-radius:8px;font-size:.85rem;color:#555;cursor:pointer}
 .filter-count{font-size:.8rem;color:#6366f1;font-weight:600;align-self:center;margin-left:auto}
@@ -30,84 +30,122 @@ header p{font-size:.9rem;opacity:.65}
 .card{background:white;border-radius:12px;padding:24px;box-shadow:0 1px 4px rgba(0,0,0,.08)}
 .card h3{font-size:.8rem;text-transform:uppercase;letter-spacing:.06em;color:#888;margin-bottom:20px;font-weight:600}
 footer{text-align:center;padding:20px;color:#bbb;font-size:.78rem}
-@media(max-width:768px){.row-2{grid-template-columns:1fr}}
+@media(max-width:768px){.row-2{grid-template-columns:1fr}header{padding:28px 20px 22px}.filter-group select{min-width:0;width:100%}.filter-group{flex:1 1 100%}}
 </style>
 </head>
 <body>
 <header>
-  <h1>Estadísticas de Pasantías</h1>
-  <p>Facultad de Ciencias Económicas · 2008–2026</p>
+<h1>Estadísticas de Pasantías</h1>
+<p id="periodo">Facultad de Ciencias Económicas</p>
 </header>
 <div class="container">
-  <div class="filters">
-    <div class="filter-group"><label>Año de inicio</label><select id="filtroAnio"><option value="">Todos los años</option></select></div>
-    <div class="filter-group"><label>Empresa</label><select id="filtroEmpresa"><option value="">Todas las empresas</option></select></div>
-    <button class="btn-reset" onclick="resetFiltros()">↺ Limpiar filtros</button>
-    <div class="filter-count" id="countLabel"></div>
-  </div>
-  <div class="kpi-grid">
-    <div class="kpi-card" style="--accent:#0f3460"><div class="label">Total pasantías</div><div class="value" id="kpiTotal">—</div><div class="sub">en el período</div></div>
-    <div class="kpi-card" style="--accent:#22c55e"><div class="label">Activas</div><div class="value" id="kpiActivas">—</div><div class="sub">en curso</div></div>
-    <div class="kpi-card" style="--accent:#94a3b8"><div class="label">Finalizadas</div><div class="value" id="kpiFinalizadas">—</div><div class="sub" id="kpiFinPct">—</div></div>
-    <div class="kpi-card" style="--accent:#f59e0b"><div class="label">Empresas únicas</div><div class="value" id="kpiEmpresas">—</div><div class="sub">empleadoras</div></div>
-    <div class="kpi-card" style="--accent:#6366f1"><div class="label">Duración más común</div><div class="value" id="kpiDuracion">—</div><div class="sub" id="kpiDurPct">—</div></div>
-    <div class="kpi-card" style="--accent:#ec4899"><div class="label">Monto promedio</div><div class="value" id="kpiMonto">—</div><div class="sub">estímulo mensual</div></div>
-  </div>
-  <div class="row row-1"><div class="card"><h3>Pasantías iniciadas por año</h3><div style="position:relative;height:280px"><canvas id="chartAnual"></canvas></div></div></div>
-  <div class="row row-2">
-    <div class="card"><h3>Top 15 empresas</h3><div style="position:relative;height:380px"><canvas id="chartEmpresas"></canvas></div></div>
-    <div class="card"><h3>Distribución por duración</h3><div style="position:relative;height:380px"><canvas id="chartDuracion"></canvas></div></div>
-  </div>
-  <div class="row row-1"><div class="card"><h3>Evolución del monto de estímulo promedio por año</h3><div style="position:relative;height:280px"><canvas id="chartMonto"></canvas></div></div></div>
+<div class="filters">
+<div class="filter-group"><label>Año de inicio</label><select id="filtroAnio"><option value="">Todos los años</option></select></div>
+<div class="filter-group"><label>Empresa</label><select id="filtroEmpresa"><option value="">Todas las empresas</option></select></div>
+<button class="btn-reset" onclick="resetFiltros()">↺ Limpiar filtros</button>
+<div class="filter-count" id="countLabel"></div>
 </div>
-<footer>Datos al 4 de junio de 2026 · pasantias-econ-modificado.xls</footer>
+<div class="kpi-grid">
+<div class="kpi-card" style="--accent:#0f3460"><div class="label">Total pasantías</div><div class="value" id="kpiTotal">—</div><div class="sub">en el período</div></div>
+<div class="kpi-card" style="--accent:#22c55e"><div class="label">Activas</div><div class="value" id="kpiActivas">—</div><div class="sub">en curso</div></div>
+<div class="kpi-card" style="--accent:#94a3b8"><div class="label">Finalizadas</div><div class="value" id="kpiFinalizadas">—</div><div class="sub" id="kpiFinPct">—</div></div>
+<div class="kpi-card" style="--accent:#f59e0b"><div class="label">Empresas únicas</div><div class="value" id="kpiEmpresas">—</div><div class="sub">empleadoras</div></div>
+<div class="kpi-card" style="--accent:#6366f1"><div class="label">Duración más común</div><div class="value" id="kpiDuracion">—</div><div class="sub" id="kpiDurPct">—</div></div>
+<div class="kpi-card" style="--accent:#ec4899"><div class="label">Monto promedio</div><div class="value" id="kpiMonto">—</div><div class="sub" id="kpiMontoSub">estímulo mensual</div></div>
+</div>
+<div class="row row-1"><div class="card"><h3>Pasantías iniciadas por año</h3><div style="position:relative;height:280px"><canvas id="chartAnual"></canvas></div></div></div>
+<div class="row row-2">
+<div class="card"><h3 id="tituloEmpresas">Top 15 empresas</h3><div style="position:relative;height:380px"><canvas id="chartEmpresas"></canvas></div></div>
+<div class="card"><h3>Distribución por duración</h3><div style="position:relative;height:380px"><canvas id="chartDuracion"></canvas></div></div>
+</div>
+<div class="row row-1"><div class="card"><h3>Evolución del monto de estímulo promedio por año</h3><div style="position:relative;height:280px"><canvas id="chartMonto"></canvas></div></div></div>
+</div>
+<footer id="footer"></footer>
 <script>
-const AD={"0000":{"total":2,"activa":0,"finalizada":2,"montoAvg":14430},"2008":{"total":9,"activa":0,"finalizada":9,"montoAvg":844},"2009":{"total":66,"activa":0,"finalizada":66,"montoAvg":878},"2010":{"total":148,"activa":0,"finalizada":148,"montoAvg":956},"2011":{"total":173,"activa":0,"finalizada":173,"montoAvg":1321},"2012":{"total":203,"activa":0,"finalizada":203,"montoAvg":1919},"2013":{"total":120,"activa":0,"finalizada":120,"montoAvg":2266},"2014":{"total":125,"activa":0,"finalizada":125,"montoAvg":3243},"2015":{"total":138,"activa":0,"finalizada":138,"montoAvg":4227},"2016":{"total":183,"activa":0,"finalizada":183,"montoAvg":5152},"2017":{"total":186,"activa":0,"finalizada":186,"montoAvg":6391},"2018":{"total":190,"activa":0,"finalizada":190,"montoAvg":9525},"2019":{"total":189,"activa":0,"finalizada":189,"montoAvg":11376},"2020":{"total":180,"activa":0,"finalizada":180,"montoAvg":16849},"2021":{"total":264,"activa":0,"finalizada":264,"montoAvg":23940},"2022":{"total":289,"activa":0,"finalizada":289,"montoAvg":38675},"2023":{"total":295,"activa":0,"finalizada":295,"montoAvg":99099},"2024":{"total":273,"activa":0,"finalizada":273,"montoAvg":299567},"2025":{"total":256,"activa":0,"finalizada":256,"montoAvg":469654},"2026":{"total":246,"activa":96,"finalizada":150,"montoAvg":542693},"2027":{"total":3,"activa":3,"finalizada":0,"montoAvg":433641}};
-const EA=[{"name":"Santa Mónica SA","total":402},{"name":"Cagnoli S.A.","total":284},{"name":"Rural Ceres SA","total":249},{"name":"PILOÑA S. A.","total":126},{"name":"Agropack Insumos SRL","total":91},{"name":"Farmacia del Centro de las Sierras S.C.S.","total":88},{"name":"Farmacia Central","total":84},{"name":"Bulonfer SA","total":84},{"name":"Sistema Integrado de Salud Pública","total":79},{"name":"Cooperativa Agropecuaria de Tandil LTDA","total":70},{"name":"WM Argentina S.A.","total":60},{"name":"Banco de la Provincia de Buenos Aires","total":57},{"name":"Recard S.A.","total":40},{"name":"Juan Carlos Bertolin quien tiene una empresa cuyo nombre de fantasía es Supermercado Monarca","total":40},{"name":"Alfredo Dario Sfilio, Germán Dario Sfilio y Diego Andrés Sfilio S.H.","total":35},{"name":"Otras empresas","total":1749}];
-const DBY={"0000":[0,1,1,0,0,0,0,0],"2008":[0,4,0,1,0,4,0,0],"2009":[0,16,22,2,0,26,0,0],"2010":[0,15,39,5,1,83,0,5],"2011":[0,16,24,4,0,129,0,0],"2012":[0,28,41,7,1,126,0,0],"2013":[0,8,18,3,3,88,0,0],"2014":[0,11,16,1,0,96,1,0],"2015":[0,9,28,3,0,97,1,0],"2016":[0,7,49,7,1,119,0,0],"2017":[0,5,55,7,2,116,1,0],"2018":[4,13,58,5,1,101,1,6],"2019":[2,10,53,8,2,95,4,12],"2020":[1,6,78,6,3,70,1,13],"2021":[2,6,114,10,3,104,2,17],"2022":[0,10,120,6,1,121,2,21],"2023":[0,15,121,6,3,121,5,19],"2024":[0,18,117,19,5,87,16,10],"2025":[0,31,92,12,2,103,1,15],"2026":[0,22,115,9,2,82,10,5],"2027":[0,0,0,2,0,1,0,0]};
-const AN=Object.keys(AD);
-const sA=document.getElementById('filtroAnio'),sE=document.getElementById('filtroEmpresa');
-AN.forEach(function(a){var o=document.createElement('option');o.value=a;o.textContent=a;sA.appendChild(o)});
-EA.filter(function(e){return e.name!=='Otras empresas'}).forEach(function(e){var o=document.createElement('option');o.value=e.name;o.textContent=e.name;sE.appendChild(o)});
-sA.onchange=sE.onchange=render;
-function resetFiltros(){sA.value='';sE.value='';render()}
+/*DATA_START*/
+const EMP=[];
+const R=[];
+const UPDATED="";
+/*DATA_END*/
+
+// R: [anio, indice_empresa, estado (1 activa, 2 finalizada), duracion_meses, monto]
+var DUR=[1,2,3,4,5,6,9,12];
+var DL=["1 mes","2 meses","3 meses","4 meses","5 meses","6 meses","9 meses","12 meses"];
+var DCOL=['#e0e7ff','#a5b4fc','#818cf8','#6366f1','#fbbf24','#f59e0b','#d97706','#0f3460'];
+var ANIOS=Array.from(new Set(R.map(function(r){return r[0]}))).sort(function(a,b){return a-b});
+var CUR=new Date().getFullYear();
+
+var sA=document.getElementById('filtroAnio'),sE=document.getElementById('filtroEmpresa');
+ANIOS.slice().reverse().forEach(function(a){var o=document.createElement('option');o.value=a;o.textContent=a;sA.appendChild(o)});
+
+// El listado de empresas se arma según el año elegido (solo las que tuvieron pasantías ese año)
+function cargarEmpresas(){
+  var af=sA.value?+sA.value:null, prev=sE.value, c={};
+  R.forEach(function(r){if(r[1]>=0&&(af===null||r[0]===af))c[r[1]]=(c[r[1]]||0)+1});
+  var ids=Object.keys(c).sort(function(a,b){return c[b]-c[a]||EMP[a].localeCompare(EMP[b])});
+  sE.innerHTML='<option value="">Todas las empresas ('+ids.length+')</option>';
+  ids.forEach(function(i){var o=document.createElement('option');o.value=i;o.textContent=EMP[i]+' ('+c[i]+')';sE.appendChild(o)});
+  sE.value=(prev!==''&&c[prev])?prev:'';
+}
+sA.onchange=function(){cargarEmpresas();render()};
+sE.onchange=render;
+function resetFiltros(){sA.value='';cargarEmpresas();sE.value='';render()}
+
 var ch={};
 function mkC(id,cfg){if(ch[id])ch[id].destroy();ch[id]=new Chart(document.getElementById(id),cfg)}
+function fmt$(v){return v>=1000?'$'+Math.round(v/1000).toLocaleString('es-AR')+'k':'$'+Math.round(v)}
+function corto(s){return s.length>38?s.slice(0,36)+'…':s}
+
 function render(){
-  var af=sA.value,ef=sE.value;
-  var aa=af?[af]:AN;
-  var t=0,a=0,f=0,m=[];
-  aa.forEach(function(x){var d=AD[x];t+=d.total;a+=d.activa;f+=d.finalizada;m.push({a:x,v:d.montoAvg})});
-  var sc=1;
-  if(ef){var ed=EA.find(function(e){return e.name===ef});if(ed){var ta=EA.reduce(function(s,e){return s+e.total},0);sc=ed.total/ta;t=Math.round(t*sc);a=Math.round(a*sc);f=Math.round(f*sc)}}
-  var dt=[0,0,0,0,0,0,0,0];
-  aa.forEach(function(x){var d=DBY[x]||[0,0,0,0,0,0,0,0];d.forEach(function(v,i){dt[i]+=v})});
-  if(ef)dt=dt.map(function(v){return Math.round(v*sc)});
-  var dl=["1 mes","2 meses","3 meses","4 meses","5 meses","6 meses","9 meses","12 meses"];
-  var mi=dt.indexOf(Math.max.apply(null,dt));
-  var dtt=dt.reduce(function(a,b){return a+b},0);
-  var dp=dtt>0?Math.round(dt[mi]/dtt*100):0;
-  var lm=m.length?m[m.length-1].v:0;
-  var ec=ef?1:(af?Math.round(EA.length*0.6):339);
+  var af=sA.value?+sA.value:null, ef=sE.value!==''?+sE.value:null;
+  // Filtro de empresa (sin año) para la serie anual y de montos; filtro completo para el resto
+  var porEmp=R.filter(function(r){return ef===null||r[1]===ef});
+  var F=porEmp.filter(function(r){return af===null||r[0]===af});
+
+  var t=F.length,a=0,f=0,emps={},dt=[0,0,0,0,0,0,0,0],ec={};
+  F.forEach(function(r){
+    if(r[2]===1)a++;else if(r[2]===2)f++;
+    if(r[1]>=0){emps[r[1]]=1;ec[r[1]]=(ec[r[1]]||0)+1}
+    var di=DUR.indexOf(r[3]);if(di>=0)dt[di]++;
+  });
+
+  // Series por año (respetan el filtro de empresa)
+  var porAnio={};
+  porEmp.forEach(function(r){var y=porAnio[r[0]]||(porAnio[r[0]]={n:0,s:0,k:0});y.n++;if(r[4]>0){y.s+=r[4];y.k++}});
+  var aa=af!==null?[af]:ANIOS.filter(function(y){return porAnio[y]});
+
+  // KPIs
+  var dtt=dt.reduce(function(x,y){return x+y},0);
+  var mi=dtt?dt.indexOf(Math.max.apply(null,dt)):-1;
+  var ultimo=null;
+  for(var i=aa.length-1;i>=0;i--){var y=porAnio[aa[i]];if(y&&y.k&&aa[i]<=CUR){ultimo=aa[i];break}}
+  var lm=ultimo!==null?porAnio[ultimo].s/porAnio[ultimo].k:0;
   document.getElementById('kpiTotal').textContent=t.toLocaleString('es-AR');
   document.getElementById('kpiActivas').textContent=a.toLocaleString('es-AR');
   document.getElementById('kpiFinalizadas').textContent=f.toLocaleString('es-AR');
   document.getElementById('kpiFinPct').textContent=t>0?Math.round(f/t*100)+'% del total':'—';
-  document.getElementById('kpiEmpresas').textContent=ec.toLocaleString('es-AR');
-  document.getElementById('kpiDuracion').textContent=dl[mi];
-  document.getElementById('kpiDurPct').textContent=dp+'% de convenios';
-  document.getElementById('kpiMonto').textContent=lm>=1000?'$'+Math.round(lm/1000)+'k':'$'+lm;
+  document.getElementById('kpiEmpresas').textContent=Object.keys(emps).length.toLocaleString('es-AR');
+  document.getElementById('kpiDuracion').textContent=mi>=0?DL[mi]:'—';
+  document.getElementById('kpiDurPct').textContent=mi>=0?Math.round(dt[mi]/dtt*100)+'% de convenios':'—';
+  document.getElementById('kpiMonto').textContent=ultimo!==null?fmt$(lm):'—';
+  document.getElementById('kpiMontoSub').textContent=ultimo!==null?'estímulo mensual · '+ultimo:'sin datos';
   document.getElementById('countLabel').textContent=t.toLocaleString('es-AR')+' registros';
-  var ac=aa.map(function(x){var v=AD[x].total;if(ef)v=Math.round(v*sc);return v});
-  mkC('chartAnual',{type:'bar',data:{labels:aa,datasets:[{label:'Pasantías',data:ac,backgroundColor:aa.map(function(x){return x>='2026'?'#22c55e':'#0f3460cc'}),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#f5f5f5'}},x:{grid:{display:false}}}}});
-  var empData;
-  if(ef){var found=EA.find(function(x){return x.name===ef});empData=found?[found]:[]}
-  else{empData=EA.filter(function(e){return e.name!=='Otras empresas'}).slice(0,15);if(af){var s2=AD[af].total/3394;empData=empData.map(function(e){return{name:e.name,total:Math.max(1,Math.round(e.total*s2))}})}}
-  var es=empData.slice().sort(function(a,b){return b.total-a.total}).slice(0,15);
-  mkC('chartEmpresas',{type:'bar',data:{labels:es.map(function(e){return e.name}),datasets:[{label:'Pasantías',data:es.map(function(e){return e.total}),backgroundColor:'#0f346077',borderColor:'#0f3460',borderWidth:1,borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true,grid:{color:'#f5f5f5'}},y:{grid:{display:false}}}}});
-  mkC('chartDuracion',{type:'doughnut',data:{labels:dl,datasets:[{data:dt,backgroundColor:['#e0e7ff','#a5b4fc','#818cf8','#6366f1','#fbbf24','#f59e0b','#d97706','#0f3460'],borderWidth:2,borderColor:'white'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:14}}}}});
-  mkC('chartMonto',{type:'line',data:{labels:aa,datasets:[{label:'Monto',data:aa.map(function(x){return AD[x].montoAvg}),borderColor:'#ec4899',backgroundColor:'rgba(236,72,153,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#ec4899'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#f5f5f5'},ticks:{callback:function(v){return v>=1000?'$'+(v/1000).toFixed(0)+'k':'$'+v}}},x:{grid:{display:false}}}}});
+
+  mkC('chartAnual',{type:'bar',data:{labels:aa,datasets:[{label:'Pasantías',data:aa.map(function(y){return porAnio[y]?porAnio[y].n:0}),backgroundColor:aa.map(function(y){return y>=CUR?'#22c55e':'#0f3460cc'}),borderRadius:4}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#f5f5f5'}},x:{grid:{display:false}}}}});
+
+  // Top 15 empresas calculado sobre los registros filtrados
+  var top=Object.keys(ec).map(function(i){return{name:EMP[i],total:ec[i]}}).sort(function(x,y){return y.total-x.total}).slice(0,15);
+  document.getElementById('tituloEmpresas').textContent=(ef!==null?'Empresa seleccionada':'Top '+top.length+' empresas')+(af!==null?' · '+af:'');
+  mkC('chartEmpresas',{type:'bar',data:{labels:top.map(function(e){return corto(e.name)}),datasets:[{label:'Pasantías',data:top.map(function(e){return e.total}),backgroundColor:'#0f346077',borderColor:'#0f3460',borderWidth:1,borderRadius:3}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{title:function(it){return top[it[0].dataIndex].name}}}},scales:{x:{beginAtZero:true,grid:{color:'#f5f5f5'},ticks:{precision:0}},y:{grid:{display:false}}}}});
+
+  mkC('chartDuracion',{type:'doughnut',data:{labels:DL,datasets:[{data:dt,backgroundColor:DCOL,borderWidth:2,borderColor:'white'}]},options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'right',labels:{font:{size:11},boxWidth:14}}}}});
+
+  mkC('chartMonto',{type:'line',data:{labels:aa,datasets:[{label:'Monto',data:aa.map(function(y){var p=porAnio[y];return p&&p.k?Math.round(p.s/p.k):null}),borderColor:'#ec4899',backgroundColor:'rgba(236,72,153,0.08)',fill:true,tension:0.4,pointRadius:4,pointBackgroundColor:'#ec4899',spanGaps:true}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,grid:{color:'#f5f5f5'},ticks:{callback:function(v){return fmt$(v)}}},x:{grid:{display:false}}}}});
 }
+
+if(ANIOS.length)document.getElementById('periodo').textContent='Facultad de Ciencias Económicas · '+ANIOS[0]+'–'+Math.min(ANIOS[ANIOS.length-1],CUR);
+document.getElementById('footer').textContent=(UPDATED?'Datos actualizados al '+UPDATED+' · ':'')+'pasantias-econ-modificado.xlsx';
+cargarEmpresas();
 render();
 </script>
 </body>
